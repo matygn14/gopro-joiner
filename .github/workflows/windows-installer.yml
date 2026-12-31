@@ -8,7 +8,7 @@ on:
 
 jobs:
   build_windows:
-    name: Compilar Windows Release
+    name: Compilar Release Windows
     runs-on: windows-latest
 
     steps:
@@ -16,38 +16,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # 2. Instalar Rust toolchain estable
+      # 2. Instalar Rust toolchain estable con objetivo Windows
       - name: Instalar Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-gnu
 
-      # 3. Instalar winres para embeber icono en el .exe
-      - name: Instalar winres
-        run: |
-          cargo install winres --locked
-
-      # 4. Generar recurso de Windows con el icono
-      - name: Generar recurso Windows
-        run: |
-          mkdir -p target/x86_64-pc-windows-gnu/release
-          winres --manifest src/main.rs --output target/x86_64-pc-windows-gnu/release/res.rc --type rc
-          # Copiar el icono al directorio de recursos
-          cp icon.ico target/x86_64-pc-windows-gnu/release/
-          # Reemplazar la ruta en el recurso rc
-          sed -i 's|// INCLUDEICON|#include "icon.ico"|g' target/x86_64-pc-windows-gnu/release/res.rc
-          # Compilar recurso
-          windres target/x86_64-pc-windows-gnu/release/res.rc -O coff -o target/x86_64-pc-windows-gnu/release/res.o
-
-      # 5. Compilar con recurso incrustado
+      # 3. Compilar con winres ya integrado en build.rs
       - name: Compilar aplicación Windows
         shell: powershell
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: |
-          cargo build --release --target x86_64-pc-windows-gnu
+        run: cargo build --release --target x86_64-pc-windows-gnu
 
-      # 6. Renombrar el ejecutable para que sea más amigable
+      # 4. Renombrar el ejecutable para que sea más amigable
       - name: Renombrar ejecutable
         shell: powershell
         run: |
@@ -60,61 +42,29 @@ jobs:
             Rename-Item -Path $exe.FullName -NewName $newName -Force
           }
 
-      # 7. Crear instalador NSIS (alternativa: usar Inno Setup o WiX)
-      - name: Instalar NSIS y crear instalador
+      # 5. Instalar NSIS y crear instalador
+      - name: Instalar NSIS
         shell: powershell
         run: |
-          choco install nsis -y --no-progress 2>$null || choco upgrade nsis -y --no-progress 2>$null
-          $env:PATH = "C:\Program Files\NSIS\;$env:PATH"
+          try {
+            choco install nsis -y --no-progress 2>$null
+          } catch {
+            winget install --id NSIS.NSIS -y 2>$null || true
+          }
+          if (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
+            $env:PATH = "C:\Program Files\NSIS\;$env:PATH"
+          }
 
-          # Script NSIS más robusto
-          $nsisScript = @"
-Name "Unidor GoPro"
-OutFile "UnidorGoPro-Setup.exe"
-InstallDir "$PROGRAMFILES\Unidor GoPro"
-InstallDirRegKey "HKLM\Software\Unidor GoPro" "Instalación"
-RequestExecutionLevel admin
+      - name: Compilar instalador NSIS
+        shell: powershell
+        run: |
+          if (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
+            & "C:\Program Files\NSIS\makensisw.exe" "./unidor.nsi"
+          } else {
+            Write-Output "NSIS no disponible, subiendo solo el exe"
+          }
 
-; Icono del instalador
-!define MUI_ICON "${env:GITHUB_WORKSPACE}\icon.ico"
-!define MUI_UNICON "${env:GITHUB_WORKSPACE}\icon.ico"
-!insertmacro MUI_CUSTOMIZE
-
-; Idioma inglés + español
-!define LANGINFO_ENGLISH 1
-!define LANGINFO_SPANISH 1
-!insertmacro MUI_LANGUAGE "english"
-!insertmacro MUI_LANGUAGE "spanish"
-
-; Páginas del asistente
-!insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_DIRECTORY
-!insertmacro MUI_PAGE_INSTFILES
-!insertmacro MUI_PAGE_FINISH
-!insertmacro MUI_UNPAGE_WELCOME
-!insertmacro MUI_UNPAGE_CONFIRM
-!insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_UNPAGE_FINISH
-
-; Menú Inicio y escritorio
-CreateDirectory "$SMPROGRAMS\Unidor GoPro"
-CreateShortcut "$SMPROGRAMS\Unidor GoPro\Unidor GoPro.lnk" "$INSTDIR\UnidorGoPro.exe"
-CreateShortcut "$DESKTOP\Unidor GoPro.lnk" "$INSTDIR\UnidorGoPro.exe"
-
-; Archivos del programa
-File /r "icon.ico"
-File /r "icon.png"
-Directory "ProgramMenuDir" "$SMPROGRAMS\Unidor GoPro"
-
-; Mensajes finales
-MessageBox MB_OK "Unidor GoPro instalado correctamente en $INSTDIR"
-MessageBox MB_OK "Gracias por usar Unidor GoPro!"
-"@
-
-          Write-Output $nsisScript | Set-Content -Path "./unidor.nsi" -Encoding utf8
-          & "C:\Program Files\NSIS\makensisw.exe" "./unidor.nsi"
-
-      # 8. Subir release con changelog
+      # 6. Subir release con changelog
       - name: Subir release
         uses: softprops/action-gh-release@v2
         with:

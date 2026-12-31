@@ -1,14 +1,13 @@
-//! Script de build para embeber el icono en el ejecutable de Windows.
+use winres::WindowsResource;
 
 fn main() {
-    // Solo en Windows, embeber el icono con winres
     #[cfg(target_os = "windows")]
     {
-        let mut res = winres::WindowsResource::new();
+        let mut res = WindowsResource::new();
         res.set_icon("icon.ico");
-        if let Err(e) = res.compile() {
-            eprintln!("winres falló: {}", e);
-            std::process::exit(1);
-        }
+        // También podemos setear la compañía y el producto si queremos
+        // res.set_company("Matthew Gross");
+        // res.set_product("GoPro Joiner");
+        res.compile().expect("Failed to compile Windows resource");
     }
 }
