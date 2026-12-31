@@ -34,7 +34,7 @@ Section "Unidor GoPro"
   SetOutPath "$INSTDIR"
 
   ; Ejecutable principal
-  File "target\x86_64-pc-windows-gnu\release\UnidorGoPro.exe"
+  File "UnidorGoPro.exe"
 
   ; Iconos
   File "icon.ico"

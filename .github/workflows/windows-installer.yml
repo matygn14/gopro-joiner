@@ -70,7 +70,17 @@ jobs:
       - name: Compilar instalador NSIS
         shell: powershell
         run: |
-          & "C:\Program Files (x86)\NSIS\makensisw.exe" "./unidor.nsi"
+          $nsisPath = "C:\Program Files (x86)\NSIS"
+          if (Test-Path "$nsisPath\makensisw.exe") {
+            $env:PATH = "$nsisPath;$env:PATH"
+            & "$nsisPath\makensisw.exe" "./unidor.nsi"
+          } elseif (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
+            $env:PATH = "C:\Program Files\NSIS;$env:PATH"
+            & "C:\Program Files\NSIS\makensisw.exe" "./unidor.nsi"
+          } else {
+            Write-Output "NSIS no disponible, subiendo solo el exe"
+            exit 1
+          }
 
       # 7. Subir release con changelog
       - name: Subir release
