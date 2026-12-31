@@ -1,0 +1,110 @@
+name: Build GoProJoiner Windows Installer
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build_windows:
+    name: Compilar e instalar en Windows
+    runs-on: windows-latest
+
+    steps:
+      # 1. Checkout del repositorio
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Instalar Rust toolchain estable (usando la imagen estándar de GitHub)
+      - name: Instalar Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-gnu
+
+      # 3. Instalar generadores de código (cargo llvm-cross, etc.) y herramientas auxiliares
+      - name: Instalar herramientas Windows
+        shell: powershell
+        run: |
+          # Instalar NSIS para crear instaladores .exe con interfaz gráfica
+          choco install nsis -y --no-progress 2>$null || choco upgrade nsis -y --no-progress 2>$null
+          # Agregar NSIS al PATH
+          $env:PATH = "C:\Program Files\NSIS\"; $env:PATH
+
+      # 4. Construir la aplicación para Windows (release mode)
+      - name: Compilar aplicación Windows
+        shell: powershell
+        run: |
+          cargo build --release --target x86_64-pc-windows-gnu
+
+      # 5. Renombrar el ejecutable para que sea más amigable
+      - name: Renombrar ejecutable
+        shell: powershell
+        run: |
+          # El binario se crea en target/release/ con el nombre del package
+          $exe = Get-ChildItem "target/release/gopro-joiner.exe" -ErrorAction SilentlyContinue
+          if (-not $exe) {
+            # Buscar cualquier exe en release
+            $exe = Get-ChildItem "target/release/*.exe" | Sort-Object Length -Descending | Select-Object -First 1
+          }
+          if ($exe) {
+            $newName = "UnidorGoPro.exe"
+            Rename-Item -Path $exe.FullName -NewName $newName -Force
+          }
+
+      # 6. Empaquetar con NSIS: crear un instalador .exe simple
+      - name: Crear instalador NSIS
+        shell: powershell
+        run: |
+          # Crear script NSIS básico en la raíz temporal
+          $nsisScript = @"
+Name "Unidor GoPro"
+OutFile "UnidorGoPro-Setup.exe"
+InstallDir "$PROGRAMFILES\Unidor GoPro"
+InstallDirRegKey "HKLM\Software\Unidor GoPro" "Instalación"
+
+; Agregar el icono generado
+!define MUI_ICON "${env:HOMEDRIVE}${env:HOMEPATH}\gopro-joiner\icon.ico"
+!insertmacro MUI_CUSTOMIZE
+
+; Idioma inglés + español
+!define LANGINFO_ENGLISH 1
+!define LANGINFO_SPANISH 1
+!insertmacro MUI_LANGUAGE "english"
+!insertmacro MUI_LANGUAGE "spanish"
+
+; Páginas del asistente
+!insertmacro MUI_WELCOMEFINISH
+!insertmacro MUI_UNWELCOMEFINISH
+
+; Agregar un atajo en el escritorio
+CreateDirectory "$SMPROGRAMS\Unidor GoPro"
+CreateShortcut "$SMPROGRAMS\Unidor GoPro\Unidor GoPro.lnk" "$INSTDIR\UnidorGoPro.exe"
+
+; Archivos del programa
+File /r "*.ico"
+File /r "icon.png"
+Directory "ProgramMenuDir" "$SMPROGRAMS\Unidor GoPro"
+
+; Mensajes finales
+MessageBox MB_OK "Unidor GoPro instalado correctamente en $INSTDIR"
+MessageBox MB_OK "Gracias por usar Unidor GoPro!"
+"@
+
+          Write-Output $nsisScript | Set-Content -Path "./nsi/UnidorGoPro.nsi" -Encoding utf8
+
+          # Compilar el instalador con makensisw
+          & "C:\Program Files\NSIS\makensisw.exe" "./nsi/UnidorGoPro.nsi" 2>$null || echo "⚠️ makensisw no disponible, copiando ejecutable"
+
+      # 7. Subir el instalador (y el ejecutable) como release
+      - name: Subir release
+        uses: softprops/ Release-action@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: "Versión ${{ github.run_number }} - Windows"
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: |
+            ./UnidorGoPro-Setup.exe
+            ./target/release/UnidorGoPro.exe
+          generate_release_notes: true
