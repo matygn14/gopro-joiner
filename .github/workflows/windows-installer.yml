@@ -71,15 +71,22 @@ jobs:
       - name: Compilar instalador NSIS
         shell: powershell
         run: |
-          $nsisPath = "C:\Program Files (x86)\NSIS"
-          if (Test-Path "$nsisPath\makensisw.exe") {
-            $env:PATH = "$nsisPath;$env:PATH"
-            & "$nsisPath\makensisw.exe" "./unidor.nsi"
-          } elseif (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
-            $env:PATH = "C:\Program Files\NSIS;$env:PATH"
-            & "C:\Program Files\NSIS\makensisw.exe" "./unidor.nsi"
+          $makensis = $null
+          if (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") {
+            $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          } elseif (Test-Path "C:\Program Files\NSIS\makensis.exe") {
+            $makensis = "C:\Program Files\NSIS\makensis.exe"
           } else {
-            Write-Output "NSIS no disponible, subiendo solo el exe"
+            Write-Output "makensis.exe no encontrado"
+            exit 1
+          }
+          & $makensis "/V2" "./unidor.nsi"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "makensis falló con código $LASTEXITCODE"
+            exit $LASTEXITCODE
+          }
+          if (-not (Test-Path "./UnidorGoPro-Setup.exe")) {
+            Write-Output "El instalador no se generó"
             exit 1
           }
 
