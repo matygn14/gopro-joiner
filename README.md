@@ -1,0 +1,67 @@
+# GoPro Joiner
+
+Programa en Rust que **une videos de GoPro en un solo MP4 sin re-codificarlos**,
+usando FFmpeg en modo `-c copy` (sin pérdida de calidad ni de metadatos de telemetría).
+
+Es la versión Rust de `unidor_gopro_ffmpeg.py`, con una interfaz gráfica
+(`egui`/`eframe`).
+
+## Qué hace
+
+- **Incluye FFmpeg**: a la primera ejecución, si no hay uno instalado, lo
+  descarga solo (con verificación SHA-256) y lo guarda en tu carpeta de
+  usuario. Después lo usa sin tocar ningún FFmpeg que ya tengas.
+- **Detecta capítulos GoPro por el nombre**: `GOPR0001.MP4` es el capítulo 0,
+  `GP010001.MP4` el capítulo 1, `GP020001.MP4` el capítulo 2. Los últimos
+  4 dígitos (el "recording ID") agrupan qué videos pertenecen a la misma grabación.
+- **Une cada grabación** en un solo archivo con el demuxer `concat` de FFmpeg.
+- **Conserva la telemetría GoPro** (ajustes de cámara, lente, GPS) usando la
+  herramienta oficial `udtacopy` de GoPro Labs, si la marcás y está disponible.
+- **Instala/actualiza FFmpeg** desde gyan.dev (con verificación SHA-256), y
+  **descarga udtacopy** desde el repo de GoPro Labs.
+
+## Requisitos
+
+- **Rust** (toolchain estable). Compilá y corré con:
+
+  ```powershell
+  cargo build
+  cargo run
+  ```
+
+- **FFmpeg**: no hace falta instalarlo. El programa lo incluye: si no lo
+  encuentra en su carpeta local (`%LOCALAPPDATA%\GoProJoiner\ffmpeg\bin\ffmpeg.exe`)
+  ni en el `PATH`, lo descarga automáticamente la primera vez que lo ejecutás.
+
+## Cómo usar (GUI)
+
+1. **Carpeta de videos**: elegí una carpeta con `Buscar...` y presioná
+   **Analizar**. Se listan las grabaciones detectadas (agrupadas por
+   recording ID) y, dentro de la que seleccionés, los archivos en el orden
+   en que se van a unir.
+2. **FFmpeg**: la ruta se rellena sola. Con **Verificar / actualizar** se
+   checa la versión y, si hace falta, se ofrece instalar/actualizar.
+3. **Guardar como**: destino del archivo unido. Por defecto
+   `GoPro_{recording}_unido.mp4` en la misma carpeta.
+4. **Preservar metadatos GoPro**: activá para restaurar la telemetría con
+   udtacopy.
+5. **UNIR**: corre en segundo plano con barra de progreso. Al terminar se
+   muestra el resultado y las advertencias (por ejemplo si tuvo que
+  descartar el stream de telemetría).
+
+## Dónde guarda las herramientas
+
+- FFmpeg: `%LOCALAPPDATA%\GoProJoiner\ffmpeg\bin\`
+- udtacopy: `%LOCALAPPDATA%\GoProJoiner\udtacopy\`
+
+## Estructura
+
+```
+src/
+├── main.rs      # punto de entrada (eframe)
+├── app.rs       # estado y rendering de la UI (egui)
+├── gopro.rs     # parseo de nombres y agrupación por grabación
+├── ffmpeg.rs    # info, instalación, concat, detección de streams, unión
+├── udtacopy.rs  # find/download/restore de metadatos
+└── worker.rs    # hilos en segundo plano con eventos de progreso
+```
