@@ -5,7 +5,7 @@
 Name "Unidor GoPro"
 OutFile "UnidorGoPro-Setup.exe"
 InstallDir "$PROGRAMFILES64\Unidor GoPro"
-InstallDirRegKey "HKLM\Software\Unidor GoPro" "InstallDir"
+InstallDirRegKey HKLM "Software\Unidor GoPro" "InstallDir"
 RequestExecutionLevel admin
 
 ; Icono del instalador
