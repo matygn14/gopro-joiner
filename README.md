@@ -54,11 +54,18 @@ Es la versión Rust de `unidor_gopro_ffmpeg.py`, con una interfaz gráfica
 - FFmpeg: `%LOCALAPPDATA%\GoProJoiner\ffmpeg\bin\`
 - udtacopy: `%LOCALAPPDATA%\GoProJoiner\udtacopy\`
 
+## Icono
+
+El programa trae su propio icono de ventana:
+
+- `icon.png` — fuente de 256×256 con el logo de GoPro y dos cintas de film que se pegan.
+- `icon.ico` — icono de Windows (16/32/48/64 px) que muestra la barra de título y la barra de tareas.
+
 ## Estructura
 
 ```
 src/
-├── main.rs      # punto de entrada (eframe)
+├── main.rs      # punto de entrada (eframe). Carga y aplica icon.png como icono de ventana.
 ├── app.rs       # estado y rendering de la UI (egui)
 ├── gopro.rs     # parseo de nombres y agrupación por grabación
 ├── ffmpeg.rs    # info, instalación, concat, detección de streams, unión
