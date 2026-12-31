@@ -42,7 +42,7 @@ jobs:
             Rename-Item -Path $exe.FullName -NewName $newName -Force
           }
 
-      # 5. Instalar NSIS y crear instalador
+      # 5. Instalar NSIS
       - name: Instalar NSIS
         shell: powershell
         run: |
@@ -50,25 +50,29 @@ jobs:
             choco install nsis -y --no-progress 2>$null
           } catch {
             winget install --id NSIS.NSIS -y 2>$null
-            if (-not (Test-Path "C:\Program Files\NSIS\makensisw.exe")) {
-              Write-Output "NSIS not installed, skipping installer step"
-              exit 1
-            }
           }
-          if (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
-            $env:PATH = "C:\Program Files\NSIS\;$env:PATH"
+          $nsisPath = "C:\Program Files (x86)\NSIS"
+          if (Test-Path "$nsisPath\makensisw.exe") {
+            $env:PATH = "$nsisPath;$env:PATH"
+          } elseif (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
+            $env:PATH = "C:\Program Files\NSIS;$env:PATH"
           }
+
+      # 6. Crear script NSIS (copiar exe al workspace)
+      - name: Preparar archivos para NSIS
+        shell: powershell
+        run: |
+          # Copiar ejecutable al workspace para que NSIS pueda encontrarlo
+          Copy-Item "target/x86_64-pc-windows-gnu/release/UnidorGoPro.exe" "./UnidorGoPro.exe"
+          Copy-Item "icon.ico" "./icon.ico"
+          Copy-Item "icon.png" "./icon.png"
 
       - name: Compilar instalador NSIS
         shell: powershell
         run: |
-          if (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
-            & "C:\Program Files\NSIS\makensisw.exe" "./unidor.nsi"
-          } else {
-            Write-Output "NSIS no disponible, subiendo solo el exe"
-          }
+          & "C:\Program Files (x86)\NSIS\makensisw.exe" "./unidor.nsi"
 
-      # 6. Subir release con changelog
+      # 7. Subir release con changelog
       - name: Subir release
         uses: softprops/action-gh-release@v2
         with:

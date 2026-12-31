@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Fondo circular -->
+  <circle cx="32" cy="32" r="30" fill="#FFB627"/>
+  <!-- Logo GoPro estilo estrella/águla -->
+  <polygon points="32 12 24 24 12 24 16 35 28 35 32 12" fill="#FFFFFF"/>
+  <!-- Dos cintas de film pegándose en la parte inferior -->
+  <path d="M 18 48 Q 20 52 25 52 L 39 52 Q 41 48 43 48 Z" fill="#212121"/>
+  <path d="M 22 52 Q 28 58 35 58 L 47 58 Q 53 52 59 52 Z" fill="#212121"/>
+  <!-- Elemento de conexión entre cintas -->
+  <rect x="30" y="55" width="4" height="6" fill="#FFB627" rx="1"/>
+</svg>
