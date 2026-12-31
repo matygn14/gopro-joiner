@@ -71,4 +71,30 @@ src/
 ├── ffmpeg.rs    # info, instalación, concat, detección de streams, unión
 ├── udtacopy.rs  # find/download/restore de metadatos
 └── worker.rs    # hilos en segundo plano con eventos de progreso
+
+.github/
+└── workflows/
+    └── windows-installer.yml  # GitHub Actions: compila Windows + crea instalador NSIS
+```
+
+## Crear instalador Windows (opcional local)
+
+El proyecto incluye un workflow de **GitHub Actions** que, en cada push a `master`, compila en Windows y sube:
+- `UnidorGoPro-Setup.exe` — instalador NSIS con icono y menú Inicio.
+- `UnidorGoPro.exe` — binario standalone (release, optimizado).
+
+Si querés crear el instalador localmente (requiere **NSIS** y **Rust**):
+
+```powershell
+# Instalar NSIS (solo la primera vez)
+choco install nsis -y
+
+# Compilar en modo release
+cargo build --release
+
+# Copiar icon.ico al exe
+nsis/copy-icon-to-exe.exe target\release\gopro-joiner.exe icon.ico
+
+# O ejecutar el workflow local con act:
+act -j build_windows
 ```
