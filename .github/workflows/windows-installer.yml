@@ -49,7 +49,11 @@ jobs:
           try {
             choco install nsis -y --no-progress 2>$null
           } catch {
-            winget install --id NSIS.NSIS -y 2>$null || true
+            winget install --id NSIS.NSIS -y 2>$null
+            if (-not (Test-Path "C:\Program Files\NSIS\makensisw.exe")) {
+              Write-Output "NSIS not installed, skipping installer step"
+              exit 1
+            }
           }
           if (Test-Path "C:\Program Files\NSIS\makensisw.exe") {
             $env:PATH = "C:\Program Files\NSIS\;$env:PATH"
