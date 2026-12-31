@@ -64,8 +64,6 @@ jobs:
         run: |
           # Copiar ejecutable al workspace para que NSIS pueda encontrarlo
           Copy-Item "target/x86_64-pc-windows-gnu/release/UnidorGoPro.exe" "./UnidorGoPro.exe"
-          Copy-Item "icon.ico" "./icon.ico"
-          Copy-Item "icon.png" "./icon.png"
 
       - name: Compilar instalador NSIS
         shell: powershell
